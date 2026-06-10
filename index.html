@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#23282E">
+<title>Stjel plassen til Tom</title>
+</head>
+<body style="margin:0;background:#23282E;">
+<!-- Stjel Plassen til Tom -->
+<div id="app">
+<style>
+  :root{
+    --ink:#1C1A17;
+    --paper:#23282E;
+    --panel:#2E343B;
+    --carpet:#4E6E8C;
+    --accent:#F2620F;
+    --coffee:#7A4A21;
+    --ok:#3FA66A;
+    --warn:#E04646;
+    --text:#F2EEE6;
+    --muted:#9AA3AD;
+  }
+  #app{
+    font-family:"Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background:var(--paper);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:10px 8px 24px;
+    box-sizing:border-box;
+    -webkit-user-select:none; user-select:none;
+  }
+  #app *{box-sizing:border-box;}
+  .titlewrap{text-align:center; margin:6px 0 10px;}
+  .title{
+    font-weight:900;
+    font-size:clamp(24px,4.6vw,40px);
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--text);
+    line-height:1;
+  }
+  .title .flame{color:var(--accent);}
+  .subtitle{color:var(--muted); font-size:clamp(12px,2.4vw,15px); margin-top:4px;}
+  #hud{
+    display:flex; gap:10px; align-items:stretch; justify-content:center;
+    width:min(1180px,100%);
+    margin-bottom:8px;
+    flex-wrap:wrap;
+  }
+  .stat{
+    background:var(--panel);
+    border:2px solid #3C434C;
+    border-radius:10px;
+    padding:6px 14px;
+    min-width:110px;
+    text-align:center;
+  }
+  .stat .lbl{font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--muted);}
+  .stat .val{font-size:22px; font-weight:900; font-variant-numeric:tabular-nums;}
+  #tomval{color:var(--accent);}
+  #penval{color:var(--warn);}
+  .cupstat{display:flex; align-items:center; gap:10px;}
+  .cup{
+    width:26px; height:32px;
+    border:3px solid #D8D2C6;
+    border-top:none;
+    border-radius:0 0 8px 8px;
+    position:relative;
+    background:#15181C;
+    overflow:hidden;
+  }
+  .cup::after{
+    content:""; position:absolute; right:-12px; top:4px;
+    width:10px; height:14px;
+    border:3px solid #D8D2C6; border-left:none;
+    border-radius:0 8px 8px 0;
+  }
+  .cupfill{
+    position:absolute; left:0; right:0; bottom:0;
+    height:100%;
+    background:linear-gradient(#9A6230,#6E4017);
+    transition:height .15s linear;
+  }
+  #stage{
+    position:relative;
+    width:min(1180px,100%);
+    aspect-ratio:3/2;
+    border-radius:12px;
+    overflow:hidden;
+    box-shadow:0 10px 40px rgba(0,0,0,.45);
+    touch-action:none;
+  }
+  canvas{display:block; width:100%; height:100%; background:var(--carpet);}
+  #ticker{
+    width:min(1180px,100%);
+    margin-top:8px;
+    background:#15181C;
+    border-radius:8px;
+    padding:7px 12px;
+    font-size:14px;
+    color:#E8C49A;
+    min-height:32px;
+  }
+  #ticker b{color:var(--accent);}
+  .overlay{
+    position:absolute; inset:0;
+    background:rgba(18,21,25,.88);
+    display:flex; align-items:center; justify-content:center;
+    padding:14px;
+    overflow-y:auto;
+  }
+  .card{
+    background:var(--panel);
+    border:2px solid #3C434C;
+    border-radius:14px;
+    padding:clamp(14px,3vw,28px);
+    max-width:560px;
+    width:100%;
+    text-align:center;
+  }
+  .card h2{margin:0 0 6px; font-size:clamp(19px,3.8vw,28px); text-transform:uppercase; letter-spacing:1px;}
+  .card h2 .flame{color:var(--accent);}
+  .card p{color:#CFD6DD; font-size:clamp(13px,2.6vw,15px); line-height:1.5; margin:8px 0;}
+  .btn{
+    display:inline-block;
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    font:inherit;
+    font-weight:900;
+    font-size:17px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    padding:12px 28px;
+    border-radius:10px;
+    cursor:pointer;
+    margin-top:12px;
+  }
+  .btn:active{transform:translateY(2px);}
+  .btn.secondary{background:#3C434C;}
+  .controls-hint{font-size:12px; color:var(--muted); margin-top:10px;}
+  .resultrows{
+    text-align:left; margin:12px auto; max-width:340px;
+    font-size:15px;
+  }
+  .resultrows div{display:flex; justify-content:space-between; padding:3px 0; font-variant-numeric:tabular-nums;}
+  .resultrows .total{border-top:2px solid #3C434C; margin-top:6px; padding-top:8px; font-weight:900; font-size:18px;}
+  .record{color:#FFD24A; font-weight:900;}
+  .small{font-size:11px; color:var(--muted);}
+  #dpad{
+    display:none;
+    grid-template-areas:". u ." "l . r" ". d .";
+    grid-template-columns:repeat(3,64px);
+    grid-template-rows:repeat(3,52px);
+    gap:6px;
+    justify-content:center;
+    margin-top:10px;
+    touch-action:none;
+    -webkit-user-select:none; user-select:none;
+  }
+  @media (pointer:coarse){
+    #dpad{display:grid;}
+  }
+  .dbtn{
+    background:var(--panel);
+    border:2px solid #3C434C;
+    border-radius:12px;
+    color:var(--text);
+    font-size:24px;
+    line-height:1;
+    cursor:pointer;
+    touch-action:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .dbtn.active{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+  }
+  body{overscroll-behavior:none;}
+  /* Fullskjerm: senter canvas med bevart 3:2-format */
+  #stage:fullscreen{
+    background:#15181C;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:0;
+  }
+  #stage:fullscreen canvas{
+    width:min(100vw,150vh);
+    height:auto;
+    max-height:100vh;
+  }
+  /* Zen-modus (fallback der fullskjerm ikke støttes, f.eks. iPhone) */
+  #app.zen .titlewrap{display:none;}
+  #app.zen{padding-top:4px;}
+  #app.zen #chatlogBox{max-height:120px;}
+  /* Kompakt mobil-layout */
+  @media (max-width:640px){
+    #app{padding:6px 4px 16px;}
+    .titlewrap{margin:2px 0 6px;}
+    .subtitle{display:none;}
+    #hud{gap:5px; margin-bottom:5px;}
+    .stat{min-width:0; padding:4px 8px; border-radius:8px;}
+    .stat .lbl{font-size:8px; letter-spacing:.5px;}
+    .stat .val{font-size:15px;}
+    .cup{width:18px; height:24px; border-width:2px;}
+    .cup::after{width:7px; height:10px; border-width:2px; right:-9px;}
+    #ticker{font-size:12px; padding:5px 9px; min-height:26px; margin-top:5px;}
+    .chatlog{font-size:11px; max-height:130px;}
+    .btn{font-size:15px; padding:10px 20px;}
+    .card p{font-size:12.5px;}
+  }
+  .chatlog{
+    margin-top:14px; text-align:left;
+    background:#15181C; border-radius:8px;
+    padding:10px 12px;
+    max-height:150px; overflow-y:auto;
+    font-size:12.5px; line-height:1.55;
+  }
+  #chatlogBox{
+    width:min(1180px,100%);
+    margin-top:8px;
+    max-height:260px;
+  }
+  .chatlog .t{color:var(--muted); font-variant-numeric:tabular-nums; margin-right:6px;}
+  .chatlog b{color:var(--accent);}
+  .hidden{display:none !important;}
+</style>
+
+<div class="titlewrap">
+  <div class="title">Stjel plassen <span class="flame">til Tom</span></div>
+  <div class="subtitle">Mandagsmøtet starter. Ta <b>GODPLASSEN</b> før MaraTom – uten å søle kaffen.</div>
+</div>
+
+<div id="hud">
+  <div class="stat"><div class="lbl">Din tid</div><div class="val" id="timeval">0.0</div></div>
+  <div class="stat"><div class="lbl">MaraTom fremme om</div><div class="val" id="tomval">25.0</div></div>
+  <div class="stat"><div class="lbl">Straffetid</div><div class="val" id="penval">+0.0</div></div>
+  <div class="stat"><div class="lbl">Rekord</div><div class="val" id="bestval">–</div></div>
+  <div class="stat cupstat">
+    <div><div class="lbl">Kaffe</div><div class="val" id="coffeeval">100%</div></div>
+    <div class="cup"><div class="cupfill" id="cupfill"></div></div>
+  </div>
+  <button class="stat" id="muteBtn" title="Lyd av/på" style="cursor:pointer;font-size:22px;line-height:1;color:inherit;">🔊</button>
+  <button class="stat" id="fsBtn" title="Fullskjerm" style="cursor:pointer;font-size:22px;line-height:1;color:inherit;">⛶</button>
+</div>
+
+<div id="stage">
+  <canvas id="cv" width="1920" height="1280"></canvas>
+
+  <div class="overlay" id="menuOverlay">
+    <div class="card">
+      <h2>Stjel plassen <span class="flame">til Tom</span></h2>
+      <p>Hver mandag er det morgenmøte, og det er <b>veldig</b> viktig for Tom at han sitter på sin
+      faste plass. Det synes du det er kjekt å utfordre!</p>
+      <p>Målet ditt er å provosere Tom ved å stjele plassen hans før han rekker frem til møterommet.
+      Men du er i et kontorlandskap med mange bevegelige deler – og du har en kaffekopp å tenke på!</p>
+      <p><b>Styr unna alle hindre og kom deg frem før MARATOM for å stjele GODPLASSEN.</b></p>
+      <div class="controls-hint">🖥️ Piltaster / WASD &nbsp;•&nbsp; 📱 Hold og dra på skjermen (joystick)<br>
+      Sammenstøt og kaffesøl gir straffetid. Tom kopp? Da må du innom kaffestasjonen før du kan ta plassen.</div>
+      <button class="btn" id="startBtn">Clock in</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="resultOverlay">
+    <div class="card" id="resultCard"></div>
+  </div>
+</div>
+
+<div id="dpad">
+  <button class="dbtn" data-dir="up" style="grid-area:u;">▲</button>
+  <button class="dbtn" data-dir="left" style="grid-area:l;">◀</button>
+  <button class="dbtn" data-dir="right" style="grid-area:r;">▶</button>
+  <button class="dbtn" data-dir="down" style="grid-area:d;">▼</button>
+</div>
+
+<div id="ticker"><b>MaraTom:</b> «NY MANDAG, MEN SAMME PLASS!»</div>
+<div id="chatlogBox" class="chatlog hidden"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Konstanter ---------- */
+const W=960, H=640;
+const TOM_TIME=25.0;          // MaraToms totale tid inkl. kaffestopp
+const MAXSPEED=265, ACCEL=1500, FRICTION=6.5;
+const BUMP_PEN=2.0, COLLEAGUE_PEN=3.0;
+const SPILL_PER_PCT=0.08;     // sek straff per % sølt kaffe
+
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+
+const $=id=>document.getElementById(id);
+const fmt=t=>t.toFixed(1);
+
+/* ---------- Bane ---------- */
+const WALLS=[
+  {x:0,y:0,w:W,h:12},{x:0,y:H-12,w:W,h:12},{x:0,y:0,w:12,h:H},{x:W-12,y:0,w:12,h:H},
+  // Møterom (topp høyre), dør i venstre vegg y158–212
+  {x:700,y:0,w:12,h:158},{x:700,y:212,w:12,h:48},{x:700,y:248,w:260,h:12},
+  // MaraToms kontor (topp venstre), dør i gulvet x90–140
+  {x:168,y:0,w:12,h:160},{x:0,y:148,w:90,h:12},{x:140,y:148,w:40,h:12},
+];
+const FURNITURE=[
+  // Nederste rad – tett fra venstre VEGG, åpning kun helt til HØYRE (x 830–948)
+  {x:12,y:470,w:230,h:60,label:'bordtennisbordet',kind:'pingpong'},
+  {x:242,y:470,w:250,h:60,label:'pulten til Kenneth',kind:'desk'},
+  {x:492,y:470,w:180,h:60,label:'saccosekkene fra 2019',kind:'beanbag'},
+  {x:672,y:470,w:158,h:60,label:'sofaen',kind:'sofa'},
+  // Midtre rad – tett til høyre VEGG, åpning kun helt til VENSTRE (x 12–130)
+  {x:130,y:310,w:270,h:60,label:'fredagsbar-trallen',kind:'bar'},
+  {x:400,y:310,w:250,h:60,label:'printeren som aldri virker',kind:'printer'},
+  {x:650,y:310,w:298,h:60,label:'whiteboardet med synergier',kind:'whiteboard'},
+  // Øvrig inventar
+  {x:300,y:20,w:160,h:52,label:'kaffestasjonen',kind:'counter'},
+  {x:520,y:165,w:38,h:45,label:'kopimaskinen',kind:'copier'},
+  {x:562,y:160,w:95,h:55,label:'praktikantpulten',kind:'desk'},
+  {x:750,y:60,w:140,h:120,label:'møtebordet',kind:'table'},
+  {x:20,y:200,w:45,h:120,label:'arkivskapet',kind:'cabinet'},
+];
+const PLANTS=[
+  {x:355,y:195,r:18,label:'kontorplanten'},
+  {x:640,y:295,r:14,label:'vannkjøleren',cooler:true},
+  {x:500,y:280,r:16,label:'fikusen'},
+  {x:60,y:430,r:18,label:'monsteraen'},
+  {x:250,y:600,r:16,label:'palmen'},
+  {x:560,y:600,r:16,label:'yuccapalmen'},
+];
+const CHAIR={x:920,y:120,r:18};
+const START={x:60,y:592};
+const REFILL={x:300,y:20,w:160,h:52};   // kaffestasjonen = påfyllssone
+
+const COLLEAGUES=[
+  {name:'Backlink Dreyer', color:'#3FA66A', r:15, speed:80,
+   quote:'JEG TROR IKKE PÅ SEO.',
+   a:{x:150,y:592}, b:{x:700,y:592}, t0:0.2},               // nederste korridor
+  {name:'Mariell', color:'#3A7AC2', r:15, speed:85,
+   quote:'VANNMASKIN E GANSKE DUST Å HA.',
+   quote2:'DU VET DET ER SAMME VANNET SANT!?',
+   a:{x:885,y:410}, b:{x:885,y:588}, t0:0.5},               // vokter høyre passasje
+  {name:'Ivar', color:'#7A4FA8', r:15, speed:90,
+   quote:'EG HEIER IKKJE PÅ UNITED AKKURAT.',
+   a:{x:170,y:445}, b:{x:790,y:445}, t0:0.0},               // midtkorridoren, nedre del
+  {name:'Lasse', color:'#C2533A', r:15, speed:75,
+   quote:'VÆRE MED Å MALE HUSET MITT?',
+   a:{x:200,y:280}, b:{x:400,y:280}, t0:0.6},               // øvre bånd
+  {name:'Stephan', color:'#C9A23A', r:15, speed:90,
+   quote:'HAR ET ANBUD DU SKULLE SETT PÅ!',
+   a:{x:480,y:110}, b:{x:668,y:110}, t0:0.3},               // toppkorridoren
+];
+
+// Robotstøvsugeren – feier midtkorridoren frem og tilbake i én linje
+const ROBOT={
+  r:16, speed:130,
+  path:[{x:170,y:418},{x:790,y:418}],
+  seg:0, segT:0, x:170, y:418
+};
+
+/* MaraToms rute: keyframes med tid (sek). Pauser = samme posisjon over tid. */
+const TOM_KF=[
+  {t:0.0,  x:115,y:115},
+  {t:1.2,  x:115,y:195},
+  {t:2.4,  x:250,y:160},
+  {t:3.7,  x:368,y:102, bubble:'KAFFE FØRST. SÅ GODPLASSEN, SI.'},
+  {t:7.9,  x:368,y:102},                                  // kaffepause
+  {t:10.1, x:362,y:238},
+  {t:12.5, x:480,y:238, bubble:'DET EKKJE MANDAG UTEN EN FAST PLASS Å SÆTT PÅ, SI!'},
+  {t:13.9, x:480,y:238, bubble:'KENNETH, Æ HASSJE TID TIL MAS FRA DÆ NÅ!'},  // ferdig med småprat
+  {t:15.9, x:560,y:238},
+  {t:17.3, x:660,y:238},
+  {t:18.3, x:686,y:190, bubble:'Æ GLEDE MÆ TIL Å SITTE PÅ PLASSEN MIN!'},
+  {t:19.7, x:686,y:190},                                  // strekker ut i døra
+  {t:22.1, x:830,y:208},                                  // sluttspurt
+  {t:23.8, x:916,y:205},
+  {t:25.0, x:920,y:128}
+];
+
+const TOM_RANDOM_BUBBLES=[
+  'NY MANDAG, MEN SAMME PLASS!',
+  'Æ HAR NESTEN LØPT HALVMARATON, VETTU!',
+  'HÆÆ?! KOR DU TRUR DU SKA?',
+  'RØR IKKJE STOLEN MIN!',
+  'FAST PLASS E FAST PLASS, SI!',
+  'DU SØLE, SER Æ. AMATØR.',
+];
+const WIN_LINES=[
+  'MaraTom kommer pesende inn: «HÆÆ?! DET DER VAR IKKJE LOV, SI!»',
+  'MaraTom later som han sjekker mobilen: «VIKTIG TELEFON UANSETT.»',
+  'MaraTom: «Æ LOT DÆ VINNE. RESTITUSJONSUKE.»',
+];
+const LOSE_LINES=[
+  'MaraTom setter seg og tar en slurk kaffe: «BEKLAGER. OPPTATT, SI.»',
+  'MaraTom: «HALVMARATON-DNA. DU HADDE ALDRI EN SJANSE.»',
+  'MaraTom legger beina på bordet: «NESTE MANDAG BESTILLE Æ KAKE. TIL MÆ.»',
+];
+
+/* ---------- Tilstand ---------- */
+let state='menu';
+let player, tom, elapsed, coffee, penalties, bumpCooldowns, floats, drops, countdown, shake, prevCount;
+let spilled=0, warnedEmpty=false, chairCd=0, refillTick=0, refilling=false;
+let chatLog=[];
+let stepAcc=0, stepFlip=false;
+let bestTime=null;   // beste totaltid denne økten
+let keys={}, joy=null;
+
+function updateBest(){
+  $('bestval').textContent=bestTime!==null?bestTime.toFixed(1):'–';
+}
+
+function reset(){
+  player={x:START.x,y:START.y,vx:0,vy:0,r:14,sitting:false,stun:0};
+  tom={x:TOM_KF[0].x,y:TOM_KF[0].y,sat:false,kfIndex:0,bubble:null,bubbleUntil:0,nextRandom:7+Math.random()*3};
+  elapsed=0; coffee=100; penalties=[]; floats=[]; drops=[]; chatLog=[];
+  bumpCooldowns=new Map();
+  countdown=2.2; shake=0; prevCount=99; stepAcc=0;
+  spilled=0; warnedEmpty=false; chairCd=0; refillTick=0; refilling=false;
+  COLLEAGUES.forEach(c=>{
+    c.t=c.t0; c.bubble=null; c.bubbleUntil=0; c.nextBubble=null;
+    c.pause=0; c.speedMul=1; c.mulTarget=1;
+    c.phase=Math.random()*6.28;
+  });
+  ROBOT.seg=0; ROBOT.segT=0; ROBOT.x=ROBOT.path[0].x; ROBOT.y=ROBOT.path[0].y; ROBOT.pause=0;
+}
+
+/* ---------- Lyd ---------- */
+let AC=null, master=null, muted=false;
+function ensureAC(){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(!master){
+      master=AC.createGain();
+      master.gain.value=muted?0:1;
+      master.connect(AC.destination);
+    }
+  }catch(e){}
+}
+function beep(freq,dur,type,vol){
+  try{
+    ensureAC();
+    if(!AC)return;
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'square'; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.06,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+dur);
+    o.connect(g); g.connect(master);
+    o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+const sndBump=()=>beep(140,0.12,'square',0.08);
+const sndSpill=()=>beep(520,0.07,'triangle',0.05);
+const sndTalk=()=>beep(494,0.06,'triangle',0.05);
+const sndWin=()=>{beep(523,0.12,'square',0.06);setTimeout(()=>beep(659,0.12,'square',0.06),120);setTimeout(()=>beep(784,0.25,'square',0.07),240);};
+const sndLose=()=>{beep(300,0.2,'sawtooth',0.06);setTimeout(()=>beep(220,0.35,'sawtooth',0.06),180);};
+
+/* Chiptune-loop: spilles under løpet */
+let musicTimer=null, musicStep=0, musicNextT=0;
+const MSTEP=0.135;
+const LEAD=[523,0,659,0,784,659,523,494, 523,0,659,784,880,784,659,587];
+const BASS=[131,131,131,131, 98,98,98,98, 110,110,110,110, 147,147,147,147];
+function musicNote(freq,t,dur,type,vol){
+  if(!freq||!AC)return;
+  try{
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t+dur);
+  }catch(e){}
+}
+function startMusic(){
+  ensureAC();
+  if(!AC)return;
+  stopMusic();
+  musicStep=0;
+  musicNextT=AC.currentTime+0.05;
+  musicTimer=setInterval(()=>{
+    while(musicNextT<AC.currentTime+0.18){
+      const i=musicStep%16;
+      musicNote(LEAD[i],musicNextT,MSTEP*0.9,'square',0.020);
+      if(i%2===0)musicNote(BASS[i],musicNextT,MSTEP*1.8,'triangle',0.040);
+      musicStep++;
+      musicNextT+=MSTEP;
+    }
+  },40);
+}
+function stopMusic(){
+  if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+}
+
+/* ---------- Input ---------- */
+addEventListener('keydown',e=>{
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  keys[e.key.toLowerCase()]=true;
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+
+const stage=document.getElementById('stage');
+function stagePos(t){
+  const r=cv.getBoundingClientRect();
+  return {x:(t.clientX-r.left)*(W/r.width), y:(t.clientY-r.top)*(H/r.height)};
+}
+stage.addEventListener('pointerdown',e=>{
+  if(state!=='play')return;
+  e.preventDefault();
+  joy={base:stagePos(e),knob:stagePos(e),id:e.pointerId};
+  stage.setPointerCapture(e.pointerId);
+});
+const JOY_CAP=45;   // radius for fullt utslag
+stage.addEventListener('pointermove',e=>{
+  if(!joy||e.pointerId!==joy.id)return;
+  joy.knob=stagePos(e);
+  // Følgende base: dras med bak knappen ved fullt utslag → umiddelbare retningsskift
+  const dx=joy.knob.x-joy.base.x, dy=joy.knob.y-joy.base.y;
+  const d=Math.hypot(dx,dy);
+  if(d>JOY_CAP){
+    joy.base.x=joy.knob.x-dx/d*JOY_CAP;
+    joy.base.y=joy.knob.y-dy/d*JOY_CAP;
+  }
+});
+function endJoy(e){if(joy&&e.pointerId===joy.id)joy=null;}
+stage.addEventListener('pointerup',endJoy);
+stage.addEventListener('pointercancel',endJoy);
+
+function inputVec(){
+  let x=0,y=0;
+  if(keys['arrowup']||keys['w'])y-=1;
+  if(keys['arrowdown']||keys['s'])y+=1;
+  if(keys['arrowleft']||keys['a'])x-=1;
+  if(keys['arrowright']||keys['d'])x+=1;
+  if(dpad.up)y-=1;
+  if(dpad.down)y+=1;
+  if(dpad.left)x-=1;
+  if(dpad.right)x+=1;
+  if(joy){
+    const dx=joy.knob.x-joy.base.x, dy=joy.knob.y-joy.base.y;
+    const d=Math.hypot(dx,dy);
+    if(d>3){const c=Math.min(d,JOY_CAP)/JOY_CAP; x=dx/d*c; y=dy/d*c;}
+  }
+  const m=Math.hypot(x,y);
+  if(m>1){x/=m;y/=m;}
+  return {x,y};
+}
+
+/* D-pad: hver knapp holder sin egen pointer (multitouch gir diagonaler) */
+const dpad={up:false,down:false,left:false,right:false};
+let dpadTouched=false;
+document.querySelectorAll('.dbtn').forEach(btn=>{
+  const dir=btn.dataset.dir;
+  const press=e=>{
+    e.preventDefault();
+    dpad[dir]=true;
+    dpadTouched=true;
+    btn.classList.add('active');
+  };
+  const release=e=>{
+    dpad[dir]=false;
+    btn.classList.remove('active');
+  };
+  btn.addEventListener('pointerdown',press);
+  btn.addEventListener('pointerup',release);
+  btn.addEventListener('pointercancel',release);
+  btn.addEventListener('pointerleave',release);
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+});
+
+/* ---------- Hjelpere ---------- */
+function circleRect(cx,cy,r,rc){
+  const nx=Math.max(rc.x,Math.min(cx,rc.x+rc.w));
+  const ny=Math.max(rc.y,Math.min(cy,rc.y+rc.h));
+  const dx=cx-nx, dy=cy-ny, d2=dx*dx+dy*dy;
+  if(d2>=r*r)return null;
+  const d=Math.sqrt(d2)||0.001;
+  return {push:r-d, nx:dx/d, ny:dy/d};
+}
+function addFloat(text,x,y,color){
+  floats.push({text,x,y,life:1.9,color:color||'#FFD27A'});
+}
+function addPenalty(sec,label){
+  penalties.push({sec,label});
+  shake=0.25;
+}
+function penSum(){return penalties.reduce((s,p)=>s+p.sec,0);}
+function spillPenalty(){return Math.round(spilled*SPILL_PER_PCT*10)/10;}
+function logComment(speaker,text){
+  chatLog.push({t:elapsed,speaker,text});
+  const box=$('chatlogBox');
+  if(box&&!box.classList.contains('hidden')){
+    box.insertAdjacentHTML('beforeend',
+      `<div><span class="t">${elapsed.toFixed(1)}s</span><b>${escapeHtml(speaker)}:</b> «${escapeHtml(text)}»</div>`);
+    box.scrollTop=box.scrollHeight;
+  }
+}
+function tomSay(text,dur){
+  tom.bubble=text;
+  tom.bubbleUntil=elapsed+(dur||3.2);
+  setTicker('<b>MaraTom:</b> «'+text+'»');
+  logComment('MaraTom',text);
+  sndTalk();
+}
+function playerSay(text,dur){
+  player.bubble=text;
+  player.bubbleUntil=elapsed+(dur||2.8);
+  setTicker('<b>Du:</b> «'+text+'»');
+  logComment('Du',text);
+  sndTalk();
+}
+/* Lim inn den publiserte delingslenken her etter publisering – da bruker
+   skrytemeldingen alltid riktig lenke: */
+const SHARE_URL='';
+
+function shareLink(){
+  if(SHARE_URL)return SHARE_URL;
+  try{
+    if(window.self===window.top)return window.location.href;   // hostet som vanlig nettside
+    const ref=document.referrer;                                // iframe (f.eks. Claude-forhåndsvisning)
+    if(ref&&/^https?:\/\//.test(ref))return ref;
+  }catch(e){}
+  return '';
+}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true;}
+  catch(e){
+    try{
+      const ta=document.createElement('textarea');
+      ta.value=t;
+      document.body.appendChild(ta);
+      ta.select();
+      const ok=document.execCommand('copy');
+      ta.remove();
+      return ok;
+    }catch(e2){return false;}
+  }
+}
+
+let confetti=[];
+function spawnConfetti(){
+  confetti=[];
+  const cols=['#F2620F','#FFD24A','#3FA66A','#3A7AC2','#E04646','#FFFDF6'];
+  for(let i=0;i<140;i++){
+    confetti.push({x:CHAIR.x,y:CHAIR.y,
+      vx:(Math.random()-0.5)*440, vy:-Math.random()*430-80,
+      c:cols[i%cols.length], s:4+Math.random()*4,
+      rot:Math.random()*6, vr:(Math.random()-0.5)*9,
+      life:2.2+Math.random()});
+  }
+}
+
+function bumpObstacle(id,label,pen,spill,floatText){
+  const now=elapsed;
+  const last=bumpCooldowns.get(id)||-9;
+  if(now-last<0.9)return;
+  bumpCooldowns.set(id,now);
+  player.stun=0.35;
+  addPenalty(pen,label);
+  const lost=Math.min(coffee,spill);
+  coffee-=lost;
+  spilled+=lost;
+  addFloat('+'+pen.toFixed(0)+'s  '+floatText,player.x,player.y-26,'#FF8A6A');
+  sndBump();
+  for(let i=0;i<5;i++)drops.push({x:player.x+(Math.random()*16-8),y:player.y+(Math.random()*16-8),life:3});
+}
+
+/* ---------- Oppdatering ---------- */
+function update(dt){
+  if(countdown>0){
+    countdown-=dt;
+    const n=Math.ceil(Math.max(0,countdown)/0.7);
+    if(n!==prevCount){
+      prevCount=n;
+      if(n>0)beep(620,0.09,'square',0.06);
+      else{beep(932,0.18,'square',0.07);startMusic();}
+    }
+    return;
+  }
+  elapsed+=dt;
+
+  // Bevegelse
+  if(player.stun>0)player.stun-=dt;
+  const inp=player.stun>0?{x:0,y:0}:inputVec();
+  const touchCtl=joy||dpad.up||dpad.down||dpad.left||dpad.right;
+  const acc=touchCtl?2300:ACCEL, fric=touchCtl?9:FRICTION;
+  player.vx+=inp.x*acc*dt;
+  player.vy+=inp.y*acc*dt;
+  player.vx-=player.vx*fric*dt;
+  player.vy-=player.vy*fric*dt;
+  const sp=Math.hypot(player.vx,player.vy);
+  if(sp>MAXSPEED){player.vx*=MAXSPEED/sp;player.vy*=MAXSPEED/sp;}
+  player.x+=player.vx*dt;
+  player.y+=player.vy*dt;
+
+  // Søl ved høy fart
+  if(sp>165&&coffee>0){
+    const rate=((sp-165)/(MAXSPEED-165))*5.5;
+    const before=coffee;
+    coffee=Math.max(0,coffee-rate*dt);
+    spilled+=before-coffee;
+    if(Math.floor(before/4)!==Math.floor(coffee/4)){
+      drops.push({x:player.x-player.vx*0.06,y:player.y-player.vy*0.06,life:4});
+      sndSpill();
+    }
+  }
+
+  // Fotspor – raskere takt ved høyere fart
+  if(sp>80){
+    stepAcc+=dt;
+    const interval=0.34-(sp/MAXSPEED)*0.13;
+    if(stepAcc>=interval){
+      stepAcc=0;
+      stepFlip=!stepFlip;
+      beep(stepFlip?175:150,0.06,'triangle',0.11);
+    }
+  }else{
+    stepAcc=0;
+  }
+
+  // Kollisjoner: vegger og møbler
+  for(const rc of WALLS){
+    const c=circleRect(player.x,player.y,player.r,rc);
+    if(c){player.x+=c.nx*c.push;player.y+=c.ny*c.push;
+      player.vx*=0.4;player.vy*=0.4;}
+  }
+  FURNITURE.forEach((rc,i)=>{
+    const c=circleRect(player.x,player.y,player.r,rc);
+    if(c){
+      player.x+=c.nx*c.push;player.y+=c.ny*c.push;
+      if(Math.hypot(player.vx,player.vy)>60)bumpObstacle('f'+i,'Krasjet i '+rc.label,BUMP_PEN,22,rc.label);
+      player.vx*=-0.25;player.vy*=-0.25;
+    }
+  });
+  PLANTS.forEach((p,i)=>{
+    const dx=player.x-p.x,dy=player.y-p.y,d=Math.hypot(dx,dy),min=player.r+p.r;
+    if(d<min){
+      const f=(min-d)/(d||1);
+      player.x+=dx*f;player.y+=dy*f;
+      if(Math.hypot(player.vx,player.vy)>60){
+        const last=bumpCooldowns.get('p'+i)||-9;
+        if(elapsed-last>=0.9){
+          bumpObstacle('p'+i,'Krasjet i '+p.label,BUMP_PEN,22,p.label);
+          if(!p.cooler)playerSay('HVEM HAR KJØPT EN FIKUS OG PLASSERT DEN DER?');
+        }
+      }
+      player.vx*=-0.25;player.vy*=-0.25;
+    }
+  });
+
+  // Kollegaer – med tilfeldige pauser, fartsvariasjon og slingring
+  COLLEAGUES.forEach((c,i)=>{
+    const len=Math.hypot(c.b.x-c.a.x,c.b.y-c.a.y);
+    if(c.name==='Mariell'&&player.x>700&&!player.sitting){
+      // Vaktinstinkt: beveger seg mot spillerens høyde for å blokkere passasjen
+      const curU=c.t<1?c.t:2-c.t;
+      const wantU=Math.max(0,Math.min(1,(player.y-c.a.y)/(c.b.y-c.a.y)));
+      const maxDu=(c.speed*1.35/len)*dt;
+      const du=Math.max(-maxDu,Math.min(maxDu,wantU-curU));
+      c.t=curU+du;
+      c.pause=0;
+    }else{
+      let mv=c.speed*c.speedMul;
+      if(c.pause>0){
+        c.pause-=dt;
+        mv=0;
+      }else{
+        if(Math.random()<dt*0.18)c.pause=0.4+Math.random()*0.8;        // stopper og ser på mobilen
+        if(Math.random()<dt*0.6)c.mulTarget=0.7+Math.random()*0.6;     // varierer tempo
+      }
+      c.speedMul+=((c.mulTarget||1)-c.speedMul)*Math.min(1,dt*3);
+      c.t=(c.t+(mv/len)*dt)%2;
+    }
+    const u=c.t<1?c.t:2-c.t;
+    const bx=c.a.x+(c.b.x-c.a.x)*u;
+    const by=c.a.y+(c.b.y-c.a.y)*u;
+    const dirx=(c.b.x-c.a.x)/len, diry=(c.b.y-c.a.y)/len;
+    const wob=Math.sin(elapsed*2.2+c.phase)*5;
+    c.x=bx+(-diry)*wob;
+    c.y=by+dirx*wob;
+    const dx=player.x-c.x,dy=player.y-c.y,d=Math.hypot(dx,dy),min=player.r+c.r;
+    if(d<min){
+      const f=(min-d)/(d||1);
+      player.x+=dx*f*1.2;player.y+=dy*f*1.2;
+      const last=bumpCooldowns.get('c'+i)||-9;
+      if(elapsed-last>=0.9){
+        bumpObstacle('c'+i,'Dultet borti '+c.name,COLLEAGUE_PEN,18,c.name.split(' ')[0]+'!');
+        c.bubble=c.quote;
+        c.bubbleUntil=elapsed+2.2;
+        setTicker('<b>'+c.name+':</b> «'+c.quote+'»');
+        logComment(c.name,c.quote);
+        if(c.quote2)c.nextBubble={text:c.quote2,at:elapsed+2.3};
+      }
+    }
+    // Oppfølgerreplikk (to-delt sitat)
+    if(c.nextBubble&&elapsed>=c.nextBubble.at){
+      c.bubble=c.nextBubble.text;
+      c.bubbleUntil=elapsed+2.8;
+      setTicker('<b>'+c.name+':</b> «'+c.nextBubble.text+'»');
+      logComment(c.name,c.nextBubble.text);
+      sndTalk();
+      c.nextBubble=null;
+    }
+  });
+
+  // Robotstøvsugeren
+  {
+    if(ROBOT.pause>0){
+      ROBOT.pause-=dt;
+    }else{
+      if(Math.random()<dt*0.07)ROBOT.pause=0.5+Math.random()*0.6;
+      const p=ROBOT.path, a=p[ROBOT.seg], b=p[(ROBOT.seg+1)%p.length];
+      const len=Math.hypot(b.x-a.x,b.y-a.y);
+      ROBOT.segT+=ROBOT.speed*dt/len;
+      if(ROBOT.segT>=1){ROBOT.segT-=1;ROBOT.seg=(ROBOT.seg+1)%p.length;}
+    }
+    const a2=ROBOT.path[ROBOT.seg], b2=ROBOT.path[(ROBOT.seg+1)%ROBOT.path.length];
+    ROBOT.x=a2.x+(b2.x-a2.x)*ROBOT.segT;
+    ROBOT.y=a2.y+(b2.y-a2.y)*ROBOT.segT;
+    const dx=player.x-ROBOT.x,dy=player.y-ROBOT.y,d=Math.hypot(dx,dy),min=player.r+ROBOT.r;
+    if(d<min){
+      const f=(min-d)/(d||1);
+      player.x+=dx*f*1.2;player.y+=dy*f*1.2;
+      bumpObstacle('robot','Snublet i robotstøvsugeren',BUMP_PEN,22,'robotstøvsugeren!');
+    }
+  }
+
+  // MaraTom: følg keyframes
+  if(!tom.sat){
+    const t=Math.min(elapsed,TOM_TIME);
+    let i=tom.kfIndex;
+    while(i<TOM_KF.length-1&&t>=TOM_KF[i+1].t){
+      i++;
+      if(TOM_KF[i].bubble)tomSay(TOM_KF[i].bubble);
+    }
+    tom.kfIndex=i;
+    if(i>=TOM_KF.length-1){
+      tom.x=TOM_KF[TOM_KF.length-1].x;tom.y=TOM_KF[TOM_KF.length-1].y;
+    }else{
+      const a=TOM_KF[i],b=TOM_KF[i+1];
+      const u=(t-a.t)/((b.t-a.t)||1);
+      tom.x=a.x+(b.x-a.x)*u;
+      tom.y=a.y+(b.y-a.y)*u;
+    }
+    // Tilfeldige bobler når ingen aktiv
+    if(elapsed>tom.nextRandom&&elapsed>tom.bubbleUntil){
+      tom.nextRandom=elapsed+6+Math.random()*4;
+      tomSay(TOM_RANDOM_BUBBLES[Math.floor(Math.random()*TOM_RANDOM_BUBBLES.length)]);
+    }
+    // Kollisjon med Tom
+    const dx=player.x-tom.x,dy=player.y-tom.y,d=Math.hypot(dx,dy),min=player.r+15;
+    if(d<min){
+      const f=(min-d)/(d||1);
+      player.x+=dx*f*1.2;player.y+=dy*f*1.2;
+      const last=bumpCooldowns.get('tom')||-9;
+      if(elapsed-last>=0.9){
+        bumpObstacle('tom','Dultet borti MaraTom',COLLEAGUE_PEN,18,'MaraTom!');
+        tomSay('SE DÆ FOR, SI!',2.2);
+      }
+    }
+  }
+  if(elapsed>=TOM_TIME&&state==='play'){
+    tom.sat=true; tom.x=CHAIR.x; tom.y=CHAIR.y;
+    lose();
+    return;
+  }
+
+  // Kaffepåfyll ved kaffestasjonen
+  {
+    const nx=Math.max(REFILL.x,Math.min(player.x,REFILL.x+REFILL.w));
+    const ny=Math.max(REFILL.y,Math.min(player.y,REFILL.y+REFILL.h));
+    const inZone=Math.hypot(player.x-nx,player.y-ny)<player.r+24;
+    refilling=inZone&&coffee<100;
+    if(refilling){
+      coffee=Math.min(100,coffee+70*dt);
+      refillTick-=dt;
+      if(refillTick<=0){refillTick=0.16;beep(700+Math.random()*160,0.05,'sine',0.05);}
+    }
+  }
+  if(coffee<=0&&!warnedEmpty){
+    warnedEmpty=true;
+    addFloat('TOM KOPP! Fyll på ved kaffestasjonen!',player.x,player.y-32,'#FFD24A');
+    setTicker('<b>Koppen e tom!</b> Innom kaffestasjonen for påfyll – uten kaffe får du ikke GODPLASSEN.');
+    logComment('Du','TOM KOPP! MÅ HA PÅFYLL, SI!');
+  }
+  if(coffee>5)warnedEmpty=false;
+  if(chairCd>0)chairCd-=dt;
+
+  // Mål: stolen – men ikke uten kaffe i koppen
+  if(Math.hypot(player.x-CHAIR.x,player.y-CHAIR.y)<player.r+CHAIR.r){
+    if(coffee<=0){
+      if(chairCd<=0){
+        chairCd=1.6;
+        addFloat('Ingen GODPLASS uten kaffe! ☕',player.x,player.y-32,'#FFD24A');
+        tomSay('UTEN KAFFE? AMATØR.',2.2);
+      }
+    }else{
+      player.sitting=true;
+      win();
+      return;
+    }
+  }
+
+  // Effekter
+  floats.forEach(f=>{f.life-=dt;f.y-=22*dt;});
+  floats=floats.filter(f=>f.life>0);
+  drops.forEach(d=>d.life-=dt);
+  drops=drops.filter(d=>d.life>0);
+  if(shake>0)shake-=dt;
+
+  // HUD
+  const remaining=TOM_TIME-elapsed;
+  $('timeval').textContent=fmt(elapsed);
+  $('tomval').textContent=fmt(Math.max(0,remaining));
+  $('tomval').style.color=remaining<8?'#E04646':'';
+  $('penval').textContent='+'+fmt(penSum()+spillPenalty());
+  $('coffeeval').textContent=Math.round(coffee)+'%';
+  $('cupfill').style.height=coffee+'%';
+}
+
+function setTicker(html){$('ticker').innerHTML=html;}
+
+/* ---------- Tegning ---------- */
+function rrect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function drawPerson(x,y,r,body,opts){
+  opts=opts||{};
+  ctx.fillStyle='rgba(0,0,0,.25)';
+  ctx.beginPath();ctx.ellipse(x,y+r*0.85,r*0.9,r*0.4,0,0,7);ctx.fill();
+  ctx.fillStyle=body;
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.fillStyle='#EFC9A8';
+  ctx.beginPath();ctx.arc(x,y-r*0.45,r*0.55,0,7);ctx.fill();
+  if(opts.headband){
+    ctx.fillStyle='#E04646';
+    ctx.fillRect(x-r*0.58,y-r*0.78,r*1.16,r*0.26);
+  }
+  if(opts.coffee){
+    const a=Math.atan2(player.vy,player.vx)||(-Math.PI/4);
+    const cx=x+Math.cos(a)*r*1.25, cy=y+Math.sin(a)*r*1.25;
+    ctx.fillStyle='#F5F1E8';
+    ctx.fillRect(cx-5,cy-5,10,10);
+    ctx.fillStyle=coffee>0?'#6E4017':'#3A3A3A';
+    ctx.fillRect(cx-3.5,cy-3.5,7,3.5);
+  }
+  if(opts.label){
+    ctx.font='bold 11px Trebuchet MS';
+    ctx.textAlign='center';
+    ctx.fillStyle='rgba(0,0,0,.55)';
+    const w=ctx.measureText(opts.label).width+10;
+    rrect(x-w/2,y-r-24,w,15,4);ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.fillText(opts.label,x,y-r-13);
+  }
+}
+function wrapText(text,maxW){
+  ctx.font='bold 13px Trebuchet MS';
+  const words=text.split(' '), lines=[]; let cur='';
+  words.forEach(w=>{
+    const test=cur?cur+' '+w:w;
+    if(ctx.measureText(test).width>maxW&&cur){lines.push(cur);cur=w;}
+    else cur=test;
+  });
+  if(cur)lines.push(cur);
+  return lines;
+}
+function drawBubble(x,y,text){
+  const maxW=215;
+  const lines=wrapText(text,maxW);
+  ctx.font='bold 13px Trebuchet MS';
+  let w=0;
+  lines.forEach(l=>{w=Math.max(w,ctx.measureText(l).width);});
+  w+=22;
+  const lh=17, h=lines.length*lh+14;
+  let bx=x-w/2, by=y-32-h;
+  bx=Math.max(14,Math.min(W-14-w,bx));
+  by=Math.max(14,by);
+  ctx.fillStyle='#FFFDF6';
+  ctx.strokeStyle='#1C1A17';
+  ctx.lineWidth=2;
+  rrect(bx,by,w,h,9);ctx.fill();ctx.stroke();
+  // hale
+  ctx.beginPath();
+  ctx.moveTo(x-7,by+h);ctx.lineTo(x+7,by+h);ctx.lineTo(x,by+h+10);
+  ctx.closePath();ctx.fillStyle='#FFFDF6';ctx.fill();
+  ctx.strokeStyle='#1C1A17';
+  ctx.beginPath();ctx.moveTo(x-7,by+h);ctx.lineTo(x,by+h+10);ctx.lineTo(x+7,by+h);ctx.stroke();
+  ctx.fillStyle='#1C1A17';ctx.textAlign='center';
+  lines.forEach((l,i)=>ctx.fillText(l,bx+w/2,by+19+i*lh));
+}
+function draw(){
+  const sc=cv.width/W;
+  ctx.setTransform(sc,0,0,sc,0,0);
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-0.5)*7,(Math.random()-0.5)*7);
+
+  // Teppe
+  ctx.fillStyle='#4E6E8C';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.035)';
+  for(let x=0;x<W;x+=40)for(let y=((x/40)%2)*40;y<H;y+=80)ctx.fillRect(x,y,40,40);
+
+  // Møteromsgulv + Toms kontor
+  ctx.fillStyle='#5B7E9E';ctx.fillRect(712,12,W-724,236);
+  ctx.fillStyle='#46627E';ctx.fillRect(12,12,156,136);
+  ctx.font='bold 12px Trebuchet MS';ctx.textAlign='center';
+  ctx.fillStyle='rgba(255,255,255,.5)';
+  ctx.fillText('MØTEROM',830,30);
+  ctx.fillText('TOMS KONTOR',90,30);
+
+  // Startmatte
+  ctx.fillStyle='#3FA66A';
+  rrect(START.x-30,START.y-22,60,44,8);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 11px Trebuchet MS';
+  ctx.fillText('START',START.x,START.y+4);
+
+  // Vegger
+  ctx.fillStyle='#2A3742';
+  WALLS.forEach(r=>ctx.fillRect(r.x,r.y,r.w,r.h));
+
+  // Møbler
+  FURNITURE.forEach(f=>{
+    ctx.fillStyle='rgba(0,0,0,.22)';
+    rrect(f.x+4,f.y+5,f.w,f.h,8);ctx.fill();
+    const col={desk:'#C8A878',counter:'#8A6A4A',copier:'#B9C0C7',sofa:'#B05A4A',table:'#A88858',cabinet:'#7C8894',pingpong:'#2F8B5A',beanbag:'#5A6470',bar:'#9A6A3A',printer:'#AEB6BE',whiteboard:'#F2F0E8'}[f.kind]||'#C8A878';
+    ctx.fillStyle=col;
+    rrect(f.x,f.y,f.w,f.h,8);ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=2;
+    rrect(f.x,f.y,f.w,f.h,8);ctx.stroke();
+    if(f.kind==='desk'){
+      const sets=Math.max(1,Math.floor(f.w/120));
+      for(let s2=0;s2<sets;s2++){
+        const ox=f.x+14+s2*((f.w-28)/sets);
+        // To skjermer
+        ctx.fillStyle='#2E343B';
+        ctx.fillRect(ox,f.y+7,32,21);
+        ctx.fillRect(ox+36,f.y+7,32,21);
+        ctx.fillStyle='#7FB4E0';
+        ctx.fillRect(ox+3,f.y+10,26,15);
+        ctx.fillStyle='#9FD08A';
+        ctx.fillRect(ox+39,f.y+10,26,15);
+        // Tastatur
+        ctx.fillStyle='#1F242A';
+        ctx.fillRect(ox+14,f.y+34,40,9);
+        // Ledninger som bukter seg utfor kanten
+        ctx.strokeStyle='#1F242A';ctx.lineWidth=2;
+        ctx.beginPath();
+        ctx.moveTo(ox+8,f.y+28);
+        ctx.bezierCurveTo(ox-2,f.y+40,ox+14,f.y+48,ox+4,f.y+f.h+5);
+        ctx.moveTo(ox+60,f.y+28);
+        ctx.bezierCurveTo(ox+72,f.y+40,ox+54,f.y+50,ox+66,f.y+f.h+5);
+        ctx.stroke();
+      }
+    }
+    if(f.kind==='counter'){
+      ctx.fillStyle='#2E343B';ctx.fillRect(f.x+18,f.y+10,26,32);
+      ctx.fillStyle='#E04646';ctx.fillRect(f.x+24,f.y+18,8,8);
+      ctx.fillStyle='rgba(255,255,255,.6)';ctx.font='bold 10px Trebuchet MS';
+      ctx.fillText('KAFFE',f.x+f.w-34,f.y+f.h/2+4);
+    }
+    if(f.kind==='copier'){
+      ctx.fillStyle='#3FA66A';ctx.fillRect(f.x+8,f.y+8,10,6);
+    }
+    if(f.kind==='pingpong'){
+      ctx.strokeStyle='#FFFFFF';ctx.lineWidth=2;
+      ctx.strokeRect(f.x+8,f.y+8,f.w-16,f.h-16);
+      ctx.beginPath();ctx.moveTo(f.x+f.w/2,f.y+6);ctx.lineTo(f.x+f.w/2,f.y+f.h-6);ctx.stroke();
+      ctx.fillStyle='#fff';
+      ctx.beginPath();ctx.arc(f.x+f.w*0.3,f.y+f.h*0.4,3,0,7);ctx.fill();
+      ctx.fillStyle='#E04646';
+      ctx.fillRect(f.x+f.w*0.68,f.y+f.h*0.55,16,5);
+    }
+    if(f.kind==='beanbag'){
+      ctx.fillStyle='#E8743A';
+      ctx.beginPath();ctx.ellipse(f.x+f.w*0.3,f.y+f.h/2,28,20,0.3,0,7);ctx.fill();
+      ctx.fillStyle='#3AAFA9';
+      ctx.beginPath();ctx.ellipse(f.x+f.w*0.72,f.y+f.h/2,28,20,-0.2,0,7);ctx.fill();
+    }
+    if(f.kind==='bar'){
+      ctx.fillStyle='#2E343B';
+      for(let i=0;i<5;i++)ctx.fillRect(f.x+20+i*20,f.y+10,8,22);
+      ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='bold 10px Trebuchet MS';
+      ctx.fillText('FREDAGSBAR',f.x+f.w-62,f.y+f.h-12);
+    }
+    if(f.kind==='printer'){
+      ctx.fillStyle='#7C858E';ctx.fillRect(f.x+f.w/2-30,f.y+8,60,26);
+      ctx.fillStyle='#E04646';ctx.fillRect(f.x+f.w/2+18,f.y+12,6,6);
+      ctx.fillStyle='#fff';
+      ctx.save();ctx.translate(f.x+30,f.y+40);ctx.rotate(-0.3);ctx.fillRect(0,0,18,12);ctx.restore();
+      ctx.save();ctx.translate(f.x+f.w-52,f.y+38);ctx.rotate(0.4);ctx.fillRect(0,0,18,12);ctx.restore();
+      ctx.fillStyle='rgba(0,0,0,.6)';ctx.font='bold 9px Trebuchet MS';
+      ctx.fillText('PAPIRSTOPP',f.x+f.w/2,f.y+f.h-9);
+    }
+    if(f.kind==='whiteboard'){
+      ctx.strokeStyle='#3A7AC2';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(f.x+16,f.y+42);ctx.lineTo(f.x+62,f.y+18);ctx.lineTo(f.x+104,f.y+36);ctx.lineTo(f.x+155,f.y+12);ctx.stroke();
+      ctx.fillStyle='#1C1A17';ctx.font='bold 11px Trebuchet MS';
+      ctx.fillText('SYNERGI ↗',f.x+f.w-66,f.y+24);
+      ctx.fillStyle='#E04646';ctx.font='bold 10px Trebuchet MS';
+      ctx.fillText('KPI?!',f.x+f.w-140,f.y+46);
+    }
+  });
+
+  // Planter
+  PLANTS.forEach(p=>{
+    if(p.cooler){
+      ctx.fillStyle='#D7E6F2';
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
+      ctx.fillStyle='#6FB1E0';
+      ctx.beginPath();ctx.arc(p.x,p.y-3,p.r*0.55,0,7);ctx.fill();
+    }else{
+      ctx.fillStyle='#9A5A30';
+      ctx.beginPath();ctx.arc(p.x,p.y+4,p.r*0.7,0,7);ctx.fill();
+      ctx.fillStyle='#3E7A4E';
+      for(let i=0;i<5;i++){
+        const a=i/5*Math.PI*2;
+        ctx.beginPath();ctx.ellipse(p.x+Math.cos(a)*p.r*0.5,p.y-4+Math.sin(a)*p.r*0.5,p.r*0.55,p.r*0.3,a,0,7);ctx.fill();
+      }
+    }
+  });
+
+  // Kaffesøl
+  drops.forEach(d=>{
+    ctx.fillStyle='rgba(110,64,23,'+Math.min(0.7,d.life*0.3)+')';
+    ctx.beginPath();ctx.arc(d.x,d.y,4,0,7);ctx.fill();
+  });
+
+  // Påfyllsmarkering på kaffestasjonen
+  if(state==='play'&&coffee<=0){
+    const pulse=4+Math.sin(elapsed*6)*3;
+    ctx.strokeStyle='#FFD24A';ctx.lineWidth=3;
+    rrect(REFILL.x-8-pulse/2,REFILL.y-6-pulse/2,REFILL.w+16+pulse,REFILL.h+12+pulse,12);
+    ctx.stroke();
+    ctx.fillStyle='#FFD24A';ctx.font='bold 13px Trebuchet MS';ctx.textAlign='center';
+    ctx.fillText('PÅFYLL HER!',REFILL.x+REFILL.w/2,REFILL.y+REFILL.h+24);
+  }
+  if(state==='play'&&refilling){
+    ctx.fillStyle='#FFD24A';ctx.font='bold 13px Trebuchet MS';ctx.textAlign='center';
+    ctx.fillText('☕ Fyller på… '+Math.round(coffee)+'%',REFILL.x+REFILL.w/2,REFILL.y+REFILL.h+24);
+  }
+
+  // Robotstøvsugeren
+  ctx.fillStyle='rgba(0,0,0,.25)';
+  ctx.beginPath();ctx.ellipse(ROBOT.x,ROBOT.y+10,ROBOT.r*0.9,5,0,0,7);ctx.fill();
+  ctx.fillStyle='#3A3F46';
+  ctx.beginPath();ctx.arc(ROBOT.x,ROBOT.y,ROBOT.r,0,7);ctx.fill();
+  ctx.strokeStyle='#5A6068';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(ROBOT.x,ROBOT.y,ROBOT.r-5,0,7);ctx.stroke();
+  ctx.fillStyle='#7FE08A';
+  ctx.beginPath();ctx.arc(ROBOT.x,ROBOT.y,3,0,7);ctx.fill();
+
+  // Stolen (målet)
+  const glow=tom.sat?'#E04646':'#FFD24A';
+  ctx.save();
+  ctx.shadowColor=glow;ctx.shadowBlur=18;
+  ctx.fillStyle='#2E343B';
+  ctx.beginPath();ctx.arc(CHAIR.x,CHAIR.y,CHAIR.r,0,7);ctx.fill();
+  ctx.restore();
+  ctx.fillStyle='#4A525C';
+  ctx.beginPath();ctx.arc(CHAIR.x,CHAIR.y,CHAIR.r-5,0,7);ctx.fill();
+  ctx.fillStyle='#FFD24A';ctx.font='bold 10px Trebuchet MS';ctx.textAlign='center';
+  ctx.fillText('GOD-',CHAIR.x,CHAIR.y-26);
+  ctx.fillText('PLASSEN',CHAIR.x,CHAIR.y+34);
+
+  // Kollegaer
+  COLLEAGUES.forEach(c=>{
+    if(c.x!==undefined)drawPerson(c.x,c.y,c.r,c.color,{label:c.name.split(' ')[0]});
+  });
+
+  // MaraTom – alltid synlig
+  drawPerson(tom.x,tom.y,15,'#E8B23A',{headband:true,label:'MaraTom'});
+
+  // Spiller
+  if(player.sitting){
+    drawPerson(CHAIR.x,CHAIR.y,14,'#F2620F',{coffee:false});
+  }else{
+    drawPerson(player.x,player.y,player.r,'#F2620F',{coffee:true});
+  }
+
+  // Snakkebobler (over alt annet)
+  if(state!=='menu'){
+    if(elapsed<tom.bubbleUntil&&tom.bubble)drawBubble(tom.x,tom.y,tom.bubble);
+    if(player.bubble&&elapsed<player.bubbleUntil&&!player.sitting)drawBubble(player.x,player.y,player.bubble);
+    COLLEAGUES.forEach(c=>{
+      if(c.bubble&&elapsed<c.bubbleUntil&&c.x!==undefined)drawBubble(c.x,c.y,c.bubble);
+    });
+  }
+
+  // Joystick
+  if(joy){
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(joy.base.x,joy.base.y,JOY_CAP,0,7);ctx.stroke();
+    const dx=joy.knob.x-joy.base.x,dy=joy.knob.y-joy.base.y;
+    const d=Math.hypot(dx,dy),cap=Math.min(d,JOY_CAP);
+    ctx.fillStyle='rgba(255,255,255,.5)';
+    ctx.beginPath();ctx.arc(joy.base.x+(d?dx/d*cap:0),joy.base.y+(d?dy/d*cap:0),18,0,7);ctx.fill();
+  }
+
+  // Flytende tekst
+  floats.forEach(f=>{
+    ctx.globalAlpha=Math.min(1,f.life);
+    ctx.font='bold 17px Trebuchet MS';ctx.textAlign='center';
+    ctx.fillStyle='#000';ctx.fillText(f.text,f.x+1.5,f.y+1.5);
+    ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);
+    ctx.globalAlpha=1;
+  });
+
+  // Konfetti
+  confetti.forEach(p=>{
+    ctx.save();
+    ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+    ctx.globalAlpha=Math.min(1,p.life);
+    ctx.fillStyle=p.c;
+    ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6);
+    ctx.restore();
+  });
+  ctx.globalAlpha=1;
+
+  // Mini-HUD i fullskjerm (vanlig HUD er utenfor synsfeltet)
+  if(state==='play'&&document.fullscreenElement){
+    const pills=[
+      ['DIN TID',fmt(elapsed)+'s'],
+      ['TOM',fmt(Math.max(0,TOM_TIME-elapsed))+'s'],
+      ['KAFFE',Math.round(coffee)+'%'],
+    ];
+    ctx.font='bold 13px Trebuchet MS';ctx.textAlign='center';
+    pills.forEach((p2,i)=>{
+      const px=170+i*210;
+      ctx.fillStyle='rgba(18,21,25,.72)';
+      rrect(px-62,18,124,30,8);ctx.fill();
+      ctx.fillStyle=i===1?'#F2620F':'#F2EEE6';
+      ctx.fillText(p2[0]+'  '+p2[1],px,38);
+    });
+  }
+
+  // Nedtelling
+  if(state==='play'&&countdown>0){
+    ctx.fillStyle='rgba(18,21,25,.6)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff';ctx.font='900 80px Trebuchet MS';ctx.textAlign='center';
+    const n=Math.ceil(countdown/0.7);
+    ctx.fillText(n>0?String(n):'',W/2,H/2);
+  }
+  ctx.restore();
+}
+
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ---------- Slutt-tilstander ---------- */
+function win(){
+  state='won';
+  stopMusic();
+  sndWin();
+  spawnConfetti();
+  tomSay(Math.random()<0.5?'Æ SKU STÅ UANSETT, BEDRE FOR RYGGEN!':'KA DU DRIV ME?!',3.0);
+  const raw=elapsed;
+  const sPen=spillPenalty();
+  const bPen=penSum();
+  const total=Math.round((raw+sPen+bPen)*10)/10;
+  const isRecord=bestTime===null||total<bestTime;
+  if(isRecord){bestTime=total;updateBest();}
+  const line=WIN_LINES[Math.floor(Math.random()*WIN_LINES.length)];
+  let penListHtml='';
+  if(penalties.length){
+    const counts={};
+    penalties.forEach(p=>{counts[p.label]=(counts[p.label]||0)+p.sec;});
+    penListHtml=Object.entries(counts).map(([l,s])=>`<div><span>${escapeHtml(l)}</span><span>+${s.toFixed(1)}s</span></div>`).join('');
+  }
+  logComment('Du','Treig i sæssn MaraTOM?');
+  $('resultCard').innerHTML=`
+    <h2>🏆 GODPLASSEN er <span class="flame">din!</span></h2>
+    <p>${line}</p>
+    <div class="resultrows">
+      <div><span>Løpstid</span><span>${fmt(raw)}s</span></div>
+      ${penListHtml}
+      <div><span>Kaffesøl (${Math.round(spilled)}% sølt)</span><span>+${sPen.toFixed(1)}s</span></div>
+      <div class="total"><span>Totaltid</span><span>${total.toFixed(1)}s</span></div>
+    </div>
+    ${isRecord?'<p class="record">🔥 Ny personlig rekord!</p>':'<p class="small">Rekorden din: '+bestTime.toFixed(1)+'s</p>'}
+    <button class="btn" id="againBtn1">Spill igjen</button>
+    <button class="btn secondary" id="shareBtn">📋 Kopier skrytemelding</button>`;
+  setTimeout(()=>{
+    $('resultOverlay').classList.remove('hidden');
+    setTicker('<b>Du:</b> «Treig i sæssn MaraTOM?» ☕');
+  },1300);
+  $('againBtn1').onclick=startGame;
+  $('shareBtn').onclick=async()=>{
+    const link=shareLink();
+    const msg='🏆 Jeg stjal GODPLASSEN fra MaraTom på '+total.toFixed(1)+'s i «Stjel plassen til Tom»!'+(link?' Slå meg: '+link:' Slå meg!');
+    const ok=await copyText(msg);
+    $('shareBtn').textContent=ok?'✅ Kopiert! Lim inn i Teams':'Kunne ikke kopiere – merk teksten selv';
+    if(!ok)$('shareBtn').insertAdjacentHTML('afterend','<div class="small" style="margin-top:6px;">'+escapeHtml(msg)+'</div>');
+  };
+}
+
+function lose(){
+  state='lost';
+  stopMusic();
+  sndLose();
+  tomSay('GODPLASSEN E MIN, SI!',3.0);
+  const line=LOSE_LINES[Math.floor(Math.random()*LOSE_LINES.length)];
+  $('resultCard').innerHTML=`
+    <h2>😤 MaraTom <span class="flame">vant…</span></h2>
+    <p>${line}</p>
+    <p class="small">Tips: Løypen går nede til høyre (forbi Mariell), gjennom midtkorridoren (pass robotstøvsugeren), opp til venstre og bort toppkorridoren. Tom står stille ved kaffemaskinen i starten – bruk forspranget.</p>
+    <button class="btn" id="againBtn2">Revansj!</button>`;
+  setTimeout(()=>{$('resultOverlay').classList.remove('hidden');},1000);
+  $('againBtn2').onclick=startGame;
+  setTicker('<b>MaraTom:</b> «NESTE MANDAG BESTILLE Æ KAKE. TIL MÆ.»');
+}
+
+/* ---------- Start / loop ---------- */
+function startGame(){
+  reset();
+  $('menuOverlay').classList.add('hidden');
+  $('resultOverlay').classList.add('hidden');
+  $('chatlogBox').innerHTML='<div class="small" style="margin-bottom:6px;">💬 Samtalelogg</div>';
+  $('chatlogBox').classList.remove('hidden');
+  state='play';
+  setTicker('<b>MaraTom:</b> «NY MANDAG, MEN SAMME PLASS!»');
+  beep(440,0.08,'square',0.05);
+}
+
+$('startBtn').onclick=startGame;
+$('muteBtn').onclick=()=>{
+  muted=!muted;
+  if(master)master.gain.value=muted?0:1;
+  $('muteBtn').textContent=muted?'🔇':'🔊';
+};
+$('fsBtn').onclick=async()=>{
+  const app=document.getElementById('app');
+  if(document.fullscreenElement){
+    document.exitFullscreen();
+    return;
+  }
+  if(stage.requestFullscreen){
+    try{await stage.requestFullscreen();return;}catch(e){}
+  }
+  // Fallback (bl.a. iPhone): zen-modus – skjuler tittel og gir spillet mer plass
+  app.classList.toggle('zen');
+  stage.scrollIntoView({behavior:'smooth',block:'start'});
+};
+
+// Hindrer at siden scroller/drar seg mens man styrer med touch
+document.addEventListener('touchmove',e=>{
+  if(state==='play')e.preventDefault();
+},{passive:false});
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);
+  last=now;
+  if(state==='play')update(dt);
+  if(state==='won'&&confetti.length){
+    confetti.forEach(p=>{p.vy+=620*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;p.life-=dt;});
+    confetti=confetti.filter(p=>p.life>0&&p.y<H+30);
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+(function init(){
+  reset();
+  updateBest();
+  requestAnimationFrame(loop);
+})();
+})();
+</script>
+</div>
+</body>
+</html>
